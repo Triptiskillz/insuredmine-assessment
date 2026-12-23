@@ -36,12 +36,12 @@ function recentMonths(items) {
   return months;
 }
 
-// Round axis values from 0 to just above the largest count, in steps of 1, 2 or 5 × 10ⁿ.
+// Round axis values from 0 to above the largest count, leaving room for its note, in steps of 1, 2 or 5 × 10ⁿ.
 function axisTicks(max) {
   const rough = Math.max(max / 4, 1);
   const power = 10 ** Math.floor(Math.log10(rough));
   const step = [1, 2, 5, 10].find((n) => n * power >= rough) * power;
-  return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step);
+  return Array.from({ length: Math.floor(max / step) + 2 }, (_, i) => i * step);
 }
 
 function share(count, total) {
