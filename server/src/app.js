@@ -20,7 +20,10 @@ app.get('/api/health', (req, res) => {
   const connected = mongoose.connection.readyState === 1;
   res.status(connected ? 200 : 503).json({ status: connected ? 'ok' : 'database unavailable' });
 });
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi));
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi, {
+  customSiteTitle: 'InsuredMine Assessment API',
+  swaggerOptions: { defaultModelsExpandDepth: -1, displayRequestDuration: true },
+}));
 app.use('/api/upload', uploadRouter);
 app.use('/api/policies', policiesRouter);
 app.get('/api/stats', async (req, res) => res.json(await getStats()));

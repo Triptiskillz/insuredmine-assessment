@@ -9,6 +9,7 @@ import { createCpuGuard } from '../src/lib/cpuGuard.js';
 import { createCpuMeter } from '../src/lib/cpuMeter.js';
 import { mapRow } from '../src/lib/mapRow.js';
 import { parsePaging, parseSearch } from '../src/lib/query.js';
+import { openapi } from '../src/openapi.js';
 import { parseFile, REQUIRED_COLUMNS } from '../src/lib/parseFile.js';
 import { parseSchedule } from '../src/lib/schedule.js';
 
@@ -121,4 +122,17 @@ test('CPU meter measures use since the previous reading', async () => {
   const times = [0, 500, 1000, 1500];
   const measure = await createCpuMeter(1, async () => ({ ctime: cpuMs.shift() }), () => times.shift());
   assert.deepEqual([await measure(), await measure(), await measure()], [100, 0, 200]);
+});
+
+test('Swagger docs are complete', () => {
+  const tags = new Set(openapi.tags.map((tag) => tag.name));
+  const refs = [...JSON.stringify(openapi).matchAll(/#\/components\/schemas\/(\w+)/g)].map((match) => match[1]);
+  for (const name of refs) assert.ok(openapi.components.schemas[name], name);
+  for (const [path, operations] of Object.entries(openapi.paths)) {
+    for (const operation of Object.values(operations)) {
+      assert.ok(operation.summary && tags.has(operation.tags[0]), path);
+      const inPath = (operation.parameters ?? []).filter((p) => p.in === 'path').map((p) => `{${p.name}}`);
+      assert.deepEqual(path.match(/\{\w+\}/g) ?? [], inPath, path);
+    }
+  }
 });
