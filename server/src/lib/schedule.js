@@ -1,47 +1,46 @@
 import { DateTime } from 'luxon';
-import { throwIfInvalid } from './httpError.js';
+import { z } from 'zod';
+import { validate } from './validate.js';
 
 const FORMAT = 'yyyy-MM-dd HH:mm';
 export const MAX_MESSAGE_LENGTH = 1000;
 
-const isBlank = (value) => value === undefined || value === null || (typeof value === 'string' && !value.trim());
+const requiredText = (name, wrongType) => z
+  .string({ error: ({ input }) => (input === undefined || input === null ? `${name} is required` : wrongType) })
+  .regex(/\S/, `${name} is required`);
 
-function checkMessage(message) {
-  if (isBlank(message)) return 'Message is required';
-  if (typeof message !== 'string') return 'Message must be text';
-  if (message.trim().length > MAX_MESSAGE_LENGTH) return `Message must be ${MAX_MESSAGE_LENGTH} characters or fewer`;
-  return null;
-}
+const DAY_FORMAT = 'Day must be in YYYY-MM-DD format';
+const TIME_FORMAT = 'Time must be in 24-hour HH:mm format';
 
-function checkDay(day) {
-  if (isBlank(day)) return 'Day is required';
-  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return 'Day must be in YYYY-MM-DD format';
-  return DateTime.fromISO(day).isValid ? null : 'Day is not a real date';
-}
+const messageSchema = z.object({
+  message: requiredText('Message', 'Message must be text')
+    .trim()
+    .max(MAX_MESSAGE_LENGTH, `Message must be ${MAX_MESSAGE_LENGTH} characters or fewer`),
+});
 
-function checkTime(time) {
-  if (isBlank(time)) return 'Time is required';
-  if (typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return 'Time must be in 24-hour HH:mm format';
-  return null;
-}
+const dayTimeSchema = z.object({
+  day: requiredText('Day', DAY_FORMAT)
+    .regex(/^\d{4}-\d{2}-\d{2}$/, DAY_FORMAT)
+    .refine((day) => DateTime.fromISO(day).isValid, 'Day is not a real date'),
+  time: requiredText('Time', TIME_FORMAT).regex(/^([01]\d|2[0-3]):[0-5]\d$/, TIME_FORMAT),
+});
+
+// Runs only when day and time are each valid, and turns them into the exact moment to insert.
+const toMoment = (timezone, now) => ({ day, time }, ctx) => {
+  const fail = (field, message) => {
+    ctx.addIssue({ code: 'custom', path: [field], message });
+    return z.NEVER;
+  };
+  const at = DateTime.fromFormat(`${day} ${time}`, FORMAT, { zone: timezone });
+  // The round trip catches times skipped by a daylight-saving change.
+  if (!at.isValid || at.toFormat(FORMAT) !== `${day} ${time}`) return fail('time', 'Time does not exist on that day');
+  if (day < DateTime.fromJSDate(now, { zone: timezone }).toISODate()) return fail('day', 'Day must not be in the past');
+  if (at.toJSDate() <= now) return fail('time', 'Time must be in the future');
+  return { scheduledFor: at.toJSDate() };
+};
 
 // Turns { message, day, time } into a trimmed message and the exact moment to insert it.
+// The two halves are joined with `and` so a bad message does not hide a bad day or time.
 export function parseSchedule(body, timezone, now = new Date()) {
-  const { message, day, time } = body ?? {};
-  const fields = {};
-  const check = (name, problem) => { if (problem) fields[name] = problem; };
-  check('message', checkMessage(message));
-  check('day', checkDay(day));
-  check('time', checkTime(time));
-
-  let at;
-  if (!fields.day && !fields.time) {
-    at = DateTime.fromFormat(`${day} ${time}`, FORMAT, { zone: timezone });
-    // The round trip catches times skipped by a daylight-saving change.
-    if (!at.isValid || at.toFormat(FORMAT) !== `${day} ${time}`) fields.time = 'Time does not exist on that day';
-    else if (day < DateTime.fromJSDate(now, { zone: timezone }).toISODate()) fields.day = 'Day must not be in the past';
-    else if (at.toJSDate() <= now) fields.time = 'Time must be in the future';
-  }
-  throwIfInvalid(fields);
-  return { message: message.trim(), scheduledFor: at.toJSDate() };
+  return validate(messageSchema.and(dayTimeSchema.transform(toMoment(timezone, now))), body);
 }

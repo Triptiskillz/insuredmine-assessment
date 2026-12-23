@@ -6,8 +6,3 @@ export class HttpError extends Error {
     this.fields = fields;
   }
 }
-
-export function throwIfInvalid(fields) {
-  const messages = Object.values(fields);
-  if (messages.length) throw new HttpError(400, messages.join('. '), fields);
-}

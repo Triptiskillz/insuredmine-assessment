@@ -89,6 +89,7 @@ test('parseSchedule reports every invalid field at once', () => {
     return [];
   };
   assert.deepEqual(fieldsOf({}), ['message', 'day', 'time']);
+  assert.deepEqual(fieldsOf([]), ['message', 'day', 'time']);
   assert.deepEqual(fieldsOf({ message: 5, day: '2025-12-31', time: '10:00' }), ['message', 'day']);
   assert.deepEqual(fieldsOf({ message: 'x', day: '2026-01-01', time: '17:30' }), ['time']);
   assert.deepEqual(fieldsOf({ message: 'x'.repeat(1001), day: '2026-01-01', time: '17:31' }), ['message']);
