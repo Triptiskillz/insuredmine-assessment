@@ -4,6 +4,13 @@ Uploads policy data from CSV or XLSX into MongoDB, searches and groups policies 
 
 **Stack:** Node.js, Express, MongoDB with Mongoose, React, Swagger, Docker
 
+## Live demo
+
+- Web app: https://server-production-ae2bbd92.up.railway.app
+- Swagger API docs: https://server-production-ae2bbd92.up.railway.app/api/docs
+
+The demo has made-up data and no login, so please don't upload real personal data to it. The root `Dockerfile` builds the web app and API as one image for this kind of hosting.
+
 ## Run it
 
 You need Docker.

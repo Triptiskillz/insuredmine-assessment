@@ -12,5 +12,6 @@ export const config = {
   cpuCheckMs: number('CPU_CHECK_MS', 2000),
   cpuStrikes: number('CPU_STRIKES', 3),
   maxUploadMb: number('MAX_UPLOAD_MB', 20),
+  webDir: process.env.WEB_DIR, // set when the API also serves the built web app
   enableCpuTest: process.env.ENABLE_CPU_TEST === 'true',
 };

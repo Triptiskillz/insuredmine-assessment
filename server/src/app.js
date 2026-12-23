@@ -27,6 +27,8 @@ app.get('/api/stats', async (req, res) => res.json(await getStats()));
 app.use('/api/messages', messagesRouter);
 app.use('/api/system', systemRouter);
 
+if (config.webDir) app.use(express.static(config.webDir));
+
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 
 app.use((error, req, res, next) => {
