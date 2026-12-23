@@ -1,0 +1,36 @@
+name: insuredmine
+
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    ports: ["127.0.0.1:${MONGO_PORT:-27018}:27017"]
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    environment:
+      MONGO_URI: mongodb://mongo:27017/insuredmine
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
+      CPU_THRESHOLD: ${CPU_THRESHOLD:-70}
+      CPU_CHECK_MS: ${CPU_CHECK_MS:-2000}
+      CPU_STRIKES: ${CPU_STRIKES:-3}
+      ENABLE_CPU_TEST: ${ENABLE_CPU_TEST:-false}
+    ports: ["127.0.0.1:${API_PORT:-4000}:4000"]
+    depends_on:
+      mongo: { condition: service_healthy }
+
+  client:
+    build: ./client
+    restart: unless-stopped
+    ports: ["127.0.0.1:${WEB_PORT:-8090}:80"]
+    depends_on: [server]
+
+volumes:
+  mongo-data:

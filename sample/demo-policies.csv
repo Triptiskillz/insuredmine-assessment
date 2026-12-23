@@ -1,0 +1,12 @@
+agent,userType,policy_number,company_name,category_name,policy_start_date,policy_end_date,account_name,email,gender,firstname,phone,address,state,zip,dob
+Agent One,Active Client,DEMO-001,Demo Mutual,Personal Auto,2025-01-10,2026-01-10,Demo Household,asha.demo@example.com,Female,Asha Demo,2025550101,1 Sample St,NC,27028,1985-04-12
+Agent One,Active Client,DEMO-002,Demo Mutual,Homeowners,2025-02-01,2026-02-01,Demo Household,asha.demo@example.com,Female,Asha Demo,2025550101,1 Sample St,NC,27028,1985-04-12
+Agent One,Active Client,DEMO-003,Sample Insurance,Personal Umbrella,2025-02-15,2026-02-15,Demo Household,asha.demo@example.com,Female,Asha Demo,2025550101,1 Sample St,NC,27028,1985-04-12
+Agent Two,Active Client,DEMO-004,Sample Insurance,Personal Auto,2025-03-05,2026-03-05,Test Family,ben.test@example.com,Male,Ben Test,(202) 555-0102,2 Sample St,CO,80014-1234,1979-09-30
+Agent Two,Active Client,DEMO-005,Demo Mutual,Renters,2025-05-20,2026-05-20,Test Family,ben.test@example.com,Male,Ben Test,(202) 555-0102,2 Sample St,CO,80014-1234,1979-09-30
+Agent One,Active Client,DEMO-006,Sample Insurance,Business Owners,2025-05-01,2026-05-01,Example Bakery,cara.example@example.com,,Cara Example,2025550103,3 Sample St,IL,60007,1990-01-05
+Agent Two,Active Client,DEMO-007,Example Casualty,General Liability,2025-06-11,2026-06-11,Placeholder Ltd,dev.placeholder@example.com,Male,Dev Placeholder,2025550104,,,,1968-11-23
+Agent Two,Active Client,DEMO-007,Example Casualty,General Liability,2025-06-11,2026-06-11,Placeholder Ltd,dev.placeholder@example.com,Male,Dev Placeholder,2025550104,,,,1968-11-23
+Agent One,Active Client,DEMO-008,Demo Mutual,Condo,2025-07-01,2026-07-01,Test Family,not-an-email,Male,Ben Test,(202) 555-0102,2 Sample St,CO,80014-1234,1979-09-30
+Agent One,Active Client,DEMO-009,Sample Insurance,Bond,2025-08-01,2024-08-01,Example Bakery,cara.example@example.com,,Cara Example,2025550103,3 Sample St,IL,60007,1990-01-05
+Agent One,Active Client,,Demo Mutual,Personal Auto,2025-09-01,2026-09-01,Demo Household,asha.demo@example.com,Female,Asha Demo,2025550101,1 Sample St,NC,27028,1985-04-12

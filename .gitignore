@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.DS_Store
+# The sample sheet contains names, emails and dates of birth
+*.csv
+*.xlsx
+!sample/*.csv

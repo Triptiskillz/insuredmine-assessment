@@ -1,0 +1,29 @@
+{
+  "name": "insuredmine-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node src/supervisor.js",
+    "dev": "node --env-file-if-exists=../.env src/supervisor.js",
+    "test": "node --test test/lib.test.js",
+    "test:api": "node --test test/api.test.js"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.3",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "luxon": "^3.7.2",
+    "mongoose": "^9.13.6",
+    "multer": "^2.5.0",
+    "pidusage": "^4.1.1",
+    "read-excel-file": "^9.3.32",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "write-excel-file": "^4.1.23"
+  }
+}
