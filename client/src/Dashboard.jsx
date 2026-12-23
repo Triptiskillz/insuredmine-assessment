@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
+import Icon from './Icon.jsx';
 
 const TOP = 8;
 const MONTHS = 24;
+const TOTALS = [
+  ['users', 'Users', 'users'],
+  ['carriers', 'Carriers', 'building'],
+  ['categories', 'Categories', 'tag'],
+  ['agents', 'Agents', 'briefcase'],
+];
 const plural = (count) => `${count.toLocaleString()} ${count === 1 ? 'policy' : 'policies'}`;
 const monthName = (month, style) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString(undefined, { month: style, year: 'numeric', timeZone: 'UTC' });
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en', { month: style, year: 'numeric', timeZone: 'UTC' });
 
 // Keeps the largest groups and combines the rest, so the chart stays readable.
 function topGroups(items) {
@@ -29,17 +36,38 @@ function recentMonths(items) {
   return months;
 }
 
-function Bars({ title, items }) {
-  const max = Math.max(...items.map((item) => item.count));
+// Round axis values from 0 to just above the largest count, in steps of 1, 2 or 5 × 10ⁿ.
+function axisTicks(max) {
+  const rough = Math.max(max / 4, 1);
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].find((n) => n * power >= rough) * power;
+  return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step);
+}
+
+function share(count, total) {
+  const percent = Math.round((count / total) * 100);
+  return percent ? `${percent}%` : '<1%';
+}
+
+// Each group's count, with a bar showing its share of all policies.
+function Shares({ title, items, total, className }) {
+  const [all, setAll] = useState(false);
+  const top = topGroups(items);
   return (
-    <section className="card">
-      <h2>{title}</h2>
-      <ul className="bars">
-        {items.map(({ name, count }) => (
+    <section className={`card ${className}`}>
+      <header className="list-head">
+        <h2>{title}</h2>
+        {top.length < items.length && (
+          <button className="link" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? 'Show fewer' : `Show all ${items.length}`}
+          </button>
+        )}
+      </header>
+      <ul className="shares">
+        {(all ? items : top).map(({ name, count }) => (
           <li key={name}>
-            <span>{name}</span>
-            <span className="track" aria-hidden="true"><i style={{ width: `${(count / max) * 100}%` }} /></span>
-            <span className="value">{count.toLocaleString()}</span>
+            <p><span>{name}</span><strong>{count.toLocaleString()}</strong><small>{share(count, total)}</small></p>
+            <span className="meter" aria-hidden="true"><i style={{ width: `${(count / total) * 100}%` }} /></span>
           </li>
         ))}
       </ul>
@@ -47,31 +75,54 @@ function Bars({ title, items }) {
   );
 }
 
-function Months({ items }) {
+function Months({ items, total }) {
   const [active, setActive] = useState(null);
   const max = Math.max(...items.map((item) => item.count));
-  const peak = items.find((item) => item.count === max);
-  const shown = active ?? peak;
+  const ticks = axisTicks(max);
+  const height = (count) => `${(count / ticks.at(-1)) * 100}%`;
+  const labelEvery = Math.ceil(items.length / 9);
+  // Until a month is hovered or focused, the note sits on the busiest one.
+  const noted = active ?? items.findIndex((item) => item.count === max);
+  const position = (noted + 0.5) / items.length;
   return (
-    <section className="card">
-      <header className="list-head">
-        <h2>Policies by start month</h2>
-        <p className="muted" aria-live="polite">
-          {active ? '' : 'Highest: '}{monthName(shown.month, 'long')}, <strong>{plural(shown.count)}</strong>
-        </p>
+    <section className="card hero">
+      <header>
+        <h2>Total policies</h2>
+        <p className="hero-number">{total.toLocaleString()}</p>
+        <p className="muted">By start month, {monthName(items[0].month, 'short')} to {monthName(items.at(-1).month, 'short')}</p>
       </header>
-      <div className="months" onMouseLeave={() => setActive(null)}>
-        {items.map((item) => (
-          <button
-            key={item.month} className={item === shown ? 'on' : undefined}
-            aria-label={`${monthName(item.month, 'long')}: ${plural(item.count)}`}
-            onMouseEnter={() => setActive(item)} onFocus={() => setActive(item)} onBlur={() => setActive(null)}
-          >
-            <i style={{ height: `${(item.count / max) * 100}%` }} />
-          </button>
+      <div className="plot">
+        {ticks.map((tick) => (
+          <div key={tick} className="tick" style={{ bottom: height(tick) }} aria-hidden="true"><span>{tick.toLocaleString()}</span></div>
         ))}
+        <div className="months" onMouseLeave={() => setActive(null)}>
+          {items.map((item, i) => (
+            <button
+              key={item.month} aria-label={`${monthName(item.month, 'long')}: ${plural(item.count)}`}
+              onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}
+            >
+              <i style={{ height: height(item.count) }} />
+            </button>
+          ))}
+          {/* Shifting by its own position keeps the note inside the chart at both ends. */}
+          <p
+            className="note" aria-hidden="true"
+            style={{ left: `${position * 100}%`, bottom: height(items[noted].count), transform: `translateX(${-position * 100}%)` }}
+          >
+            <strong>{plural(items[noted].count)}</strong> {monthName(items[noted].month, 'short')}
+          </p>
+        </div>
       </div>
-      <div className="month-ends"><span>{monthName(items[0].month, 'short')}</span><span>{monthName(items.at(-1).month, 'short')}</span></div>
+      <div className="month-labels" aria-hidden="true">
+        {items.map(({ month }, i) => {
+          const showYear = i === 0 || month.slice(0, 4) !== items[i - labelEvery]?.month.slice(0, 4);
+          return (
+            <span key={month}>
+              {i % labelEvery === 0 && <b>{monthName(month, 'short').split(' ')[0]}{showYear && <small>{month.slice(0, 4)}</small>}</b>}
+            </span>
+          );
+        })}
+      </div>
       <details>
         <summary>Show as a table</summary>
         <table>
@@ -94,19 +145,26 @@ export default function Dashboard() {
 
   if (error) return <p className="error" role="alert">{error}</p>;
   if (!stats) return <p className="empty">Loading…</p>;
-  if (!stats.totals.policies) return <p className="empty">No policies yet. Upload a file to see your numbers here.</p>;
+  const { policies } = stats.totals;
+  if (!policies) return <p className="empty">No policies yet. Upload a file to see your numbers here.</p>;
   return (
     <>
-      <dl className="card counts">
-        {Object.entries(stats.totals).map(([name, count]) => (
-          <div key={name}><dt>{name}</dt><dd>{count.toLocaleString()}</dd></div>
-        ))}
-      </dl>
-      <Months items={recentMonths(stats.byMonth)} />
-      <div className="columns">
-        <Bars title="Policies by category" items={topGroups(stats.byCategory)} />
-        <Bars title="Policies by agent" items={topGroups(stats.byAgent)} />
+      <div className="overview">
+        <Months items={recentMonths(stats.byMonth)} total={policies} />
+        <div className="side">
+          <dl className="totals">
+            {TOTALS.map(([key, label, icon]) => (
+              <div key={key} className="card">
+                <Icon name={icon} />
+                <dt>{label}</dt>
+                <dd>{stats.totals[key].toLocaleString()}</dd>
+              </div>
+            ))}
+          </dl>
+          <Shares title="Policies by agent" items={stats.byAgent} total={policies} className="by-agent" />
+        </div>
       </div>
+      <Shares title="Policies by category" items={stats.byCategory} total={policies} className="by-category" />
     </>
   );
 }
